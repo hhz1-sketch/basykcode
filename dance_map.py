@@ -5,6 +5,7 @@ from collections import defaultdict
 import random
 import copy
 
+
 # ----------------------------------------------------------
 # STEP 0: HELPER FXNS
 # ----------------------------------------------------------
@@ -39,6 +40,23 @@ class Dance:
     
     def get_total_spots(self):
         return self.total_spots
+
+"""
+class Dancer:
+    def __init__(self, name, num_dances, ranking):
+        self.name = name
+        self.num_dances = num_dances
+        self.ranking = ranking
+    
+    def get_name(self):
+        return self.name
+
+    def get_num_dances(self):
+        return self.num_dances
+
+    def get_ranking(self):
+        return self.ranking
+"""
 
 """
 returns index of the minimum value that is greater than 0
@@ -83,22 +101,29 @@ def members_of_dances(a_dance_list, do_print=True):
 # Select only the 6 columns that are needed for analyzing the ranking, plus names for identification
 COLS = [
     "Full Name",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
-    "Your Ranked Choices [Taki Taki (Nasha)]",
-    "Your Ranked Choices [Power (Amber)]",
-    "Your Ranked Choices [Fearless (Emma and Colleen)]",
-    "Your Ranked Choices [Cheers (Anita and Chloe)]",
-    "Your Ranked Choices [Nobody's Business (Karen)]",
-    "Your Ranked Choices [Purr (Julie)]"]
+    "How many dances do you want to participate in?",
+    "Your Ranked Choices [Pick It Up (feat. A$AP Rocky) - Famous Dex & Sicko Mode - Travis Scott (Han and Alondra)]",
+    "Your Ranked Choices [The Hydra & Antifragile - Le Sserafim (Nasha and Amanda)]",
+    "Your Ranked Choices [Pick Me - Produce 48 (Sora)]",
+    "Your Ranked Choices [PRETTY U - Seventeen (Maiana)]",
+    "Your Ranked Choices [2 Baddies - NCT 127 (Alina and Jennifer)]",
+    "Your Ranked Choices [Run BTS - BTS (Myritney and Cindy)]",
+    "Your Ranked Choices [Perm - Bruno Mars (Karen)]"
+    ]
 
+
+# TODO: FILL OUT EACH DANCE with number of spots, currently placeholders
 DANCES = [
-    ("Taki Taki (Nasha)", 12),  # 12
-    ("Power (Amber)", 14), # 14
-    ("Fearless (Emma and Colleen)", 18), # 18 
-    ("Cheers (Anita and Chloe)", 14), # 14
-    ("Nobody's Business (Karen)", 100),  # take all 
-    ("Purr (Julie)", 16)] # 16
+    ("Pick It Up (feat. A$AP Rocky) - Famous Dex & Sicko Mode - Travis Scott (Han and Alondra)", 15),  
+    ("The Hydra & Antifragile - Le Sserafim (Nasha and Amanda)", 23), 
+    ("Pick Me - Produce 48 (Sora)", 100), 
+    ("PRETTY U - Seventeen (Maiana)", 16), 
+    ("2 Baddies - NCT 127 (Alina and Jennifer)", 11),  
+    ("Run BTS - BTS (Myritney and Cindy)", 25),
+    ("Perm - Bruno Mars (Karen)", 100)
+    ] 
 
-df = pd.read_csv("Commitment Form for RDT Dancers (Responses) - Corrected Data.csv", index_col=False, usecols=COLS)
+df = pd.read_csv("Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv", index_col=False, usecols=COLS)
 df.to_csv("RDT_ranked.csv", index=False, encoding='utf-8')
 
 # read data from CSV file into reader object
@@ -112,9 +137,10 @@ with open("RDT_ranked.csv", newline='', encoding="utf-8") as csv_file:
     next(row_iterator)
     for row in reader: 
         # changes str int to int
-        ranked_map[row[0]] = [int(x) for x in row[1:]]
+        print(row)
+        ranked_map[row[0]] = [int(float(x)) for x in row[1:]]
 
-# print(ranked_map) -> {name1 : [1, 0, 2, 3, 3, 4], ...}
+print(ranked_map)
 
 # ----------------------------------------------------------
 # STEP 2: CONSTRUCTING OTHER DATA STRUCTURES USING THE DATA
@@ -131,9 +157,9 @@ for dance in DANCES:
 
 # go through ranked_map to see who has committed to what dances
 for dancer, ranked_list in ranked_map.items():
-    for i in range(len(ranked_list)):
+    for i in range(1, len(ranked_list)):
         if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
-            pre_dance_list[i].fill_a_spot(dancer)
+            pre_dance_list[i - 1].fill_a_spot(dancer)
 
 # contains number of members in each dance before and after the algorithm
 before_and_after = {}
@@ -144,19 +170,21 @@ before_and_after["before"] = members_of_dances(pre_dance_list, False)
 # UPDATE v2: since members can now rank as many dances as they want while only electing to be in a fewer
 # number of dances than they ranked, we will change grouping based on the number of dances each member 
 # elects to be in (value in the form)
+
+# todo: change it to be 4+ as 1 group -> 5+ dances as 1 group [since there are 7 dances now]
 selection_table = []
-for i in range(5): # hard coded for number of selection groups (4)
+for i in range(5): # hard coded for number of selection groups (5)
     selection_table.append([])
 
 for dancer, ranked_list in ranked_map.items():
-    num_committed = 0
-    for i in ranked_list:
-        if i != 0:
-            num_committed += 1
+    num_committed = ranked_list[0]
     if num_committed >= 4:
         selection_table[4].append(dancer)
     else:
         selection_table[num_committed].append(dancer)
+
+print(selection_table) # all working
+
 
 # task #3: count number of dancers for each group (based on num of committed dances)
 print("__DANCERS BASED ON COMMITMENTS:__")
@@ -186,38 +214,40 @@ while dancers_left:
         if len(group) != 0: # if the group isnt empty
             #print("group isn't empty")
             group_copy = copy.copy(group) # to make sure group_copy doesn't copy same list object
-
             # while there are still ppl in the group who haven't chosen
             while len(group_copy) > 0:
                 random_elm = random.choice(group_copy)
+
+
                 #random_elm = group_copy[0] # just temporarily, to test running
                 #print(str(random_elm) + " " + str(ranked_map[random_elm]))
 
                 # REWIND PT 1 (repeat until dance is chosen)
                 chose_dance = False
                 while not chose_dance:
-                    ranking = ranked_map[random_elm] # update ranking (just for readability in code, 
+                    # ranking = ranked_map[random_elm][1:] # update ranking (just for readability in code, 
                     # can replace ranking instances with ranked_map[random_elm] to be safe)
-                    if sum(ranking) == 0: # if their ranking is all 0s, remove them from selection
+                    if sum(ranked_map[random_elm][1:]) == 0 or ranked_map[random_elm][0] == 0: # if their ranking is all 0s, remove them from selection
                         group_copy.remove(random_elm)
                         group.remove(random_elm)
                         chose_dance = True
                         #print("ranking is all zeros")
                     else:
                         #print("ranking has non-zeros")
-                        highest_pref_index = index_of_min(ranking)
+                        highest_pref_index = index_of_min(ranked_map[random_elm][1:])
 
                         if dance_list[highest_pref_index].is_full():
-                            ranked_map[random_elm][highest_pref_index] = 0
+                            ranked_map[random_elm][highest_pref_index + 1] = 0
                             # REWIND BACK TO PT 1
                             chose_dance = False
-                            #print("--------------FAV SONG FULL!!!!------------------")
+                            #print("------------------FAV SONG FULL!!!!------------------")
                         else: # dance is not full!
                             dance_list[highest_pref_index].fill_a_spot(random_elm)
                             dance_map[random_elm].append(dance_list[highest_pref_index].get_name())
                             group_copy.remove(random_elm) # remove from current round
                             #print(ranking)
-                            ranked_map[random_elm][highest_pref_index] = 0 # since you got the song
+                            ranked_map[random_elm][0] -= 1
+                            ranked_map[random_elm][highest_pref_index + 1] = 0 # since you got the song
                             chose_dance = True
                             #print("fav song has space!")
     

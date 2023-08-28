@@ -5,7 +5,6 @@ from collections import defaultdict
 import random
 import copy
 
-
 # ----------------------------------------------------------
 # STEP 0: HELPER FXNS
 # ----------------------------------------------------------

@@ -122,7 +122,8 @@ DANCES = [
     ("Perm - Bruno Mars (Karen)", 100)
     ] 
 
-df = pd.read_csv("Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv", index_col=False, usecols=COLS)
+df = pd.read_csv("Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv", index_col=False, usecols=COLS)[COLS]
+df = df.dropna()
 df.to_csv("RDT_ranked.csv", index=False, encoding='utf-8')
 
 # read data from CSV file into reader object
@@ -271,7 +272,6 @@ before_and_after["after"] = members_of_dances(dance_list, True)
 # task 1: important info about how many ppl wanted (and get) to perform
 print("Number of dancers: " + str(len(ranked_map.keys())))
 print("Number of selected dancers: " + str(len(dance_map.keys())))
-print("NOTE: Amber Hu selected all 0s for her ranking, so she was not selected by default")
 print(before_and_after)
 
 # task 2: make a csv file for post-mapping

@@ -101,28 +101,26 @@ def members_of_dances(a_dance_list, do_print=True):
 COLS = [
     "Full Name",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
     "How many dances do you want to participate in?",
-    "Your Ranked Choices [Pick It Up (feat. A$AP Rocky) - Famous Dex & Sicko Mode - Travis Scott (Han and Alondra)]",
-    "Your Ranked Choices [The Hydra & Antifragile - Le Sserafim (Nasha and Amanda)]",
-    "Your Ranked Choices [Pick Me - Produce 48 (Sora)]",
-    "Your Ranked Choices [PRETTY U - Seventeen (Maiana)]",
-    "Your Ranked Choices [2 Baddies - NCT 127 (Alina and Jennifer)]",
-    "Your Ranked Choices [Run BTS - BTS (Myritney and Cindy)]",
-    "Your Ranked Choices [Perm - Bruno Mars (Karen)]"
+    "Your Ranked Choices [Move (Maiana)]",
+    "Your Ranked Choices [Party O'Clock (Brandon)]",
+    "Your Ranked Choices [GRL GVNG (Alondra)]",
+    "Your Ranked Choices [Mic Drop (Sora)]",
+    "Your Ranked Choices [Throw A Fit (Anuska)]",
+    "Your Ranked Choices [HALAZIA (Kat)]"
     ]
 
 
 # TODO: FILL OUT EACH DANCE with number of spots, currently placeholders
 DANCES = [
-    ("Pick It Up (feat. A$AP Rocky) - Famous Dex & Sicko Mode - Travis Scott (Han and Alondra)", 15),  
-    ("The Hydra & Antifragile - Le Sserafim (Nasha and Amanda)", 23), 
-    ("Pick Me - Produce 48 (Sora)", 100), 
-    ("PRETTY U - Seventeen (Maiana)", 16), 
-    ("2 Baddies - NCT 127 (Alina and Jennifer)", 11),  
-    ("Run BTS - BTS (Myritney and Cindy)", 25),
-    ("Perm - Bruno Mars (Karen)", 100)
+    ("Move (Maiana)", 100),  
+    ("Party O'Clock (Brandon)", 100), 
+    ("GRL GVNG (Alondra)", 18), 
+    ("Mic Drop (Sora)", 100), 
+    ("Throw A Fit (Anuska)", 100),  
+    ("HALAZIA (Kat)", 7)
     ] 
 
-df = pd.read_csv("Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv", index_col=False, usecols=COLS)[COLS]
+df = pd.read_csv("Commitment Form for RDT Dancers (Responses, 2023) - Form Responses 1.csv", index_col=False, usecols=COLS)[COLS]
 df = df.dropna()
 df.to_csv("RDT_ranked.csv", index=False, encoding='utf-8')
 

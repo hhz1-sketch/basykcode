@@ -25,7 +25,7 @@ This will clone a copy of this program as a folder called "dance-map" into the f
 
 ### Explanation of project
 
-I designed this program because BASYK has over 100 signups each performance cycle, and matching dancers to dances each cycle manually (and there are multiple cycles a year!) would take many hours to do. Additionally, the process would be prone to error and bias (ex: giving friends first pick). After several discussions with the head director, I clarified the intended solution: a program that maximizes the number of dancers who get to perform and prioritizes placing dancers in dances that dancers wants the most (based on how they ranked each dance in order of priority). 
+I designed this program because BASYK has over 70 signups each performance cycle, and matching dancers to dances each cycle manually (and there are multiple cycles a year!) would take many hours to do. Additionally, the process would be prone to error and bias (ex: giving friends first pick). After several discussions with the head director, I clarified the intended solution: a program that maximizes the number of dancers who get to perform and prioritizes placing dancers in dances that dancers wants the most (based on how they ranked each dance in order of priority). 
 
 ### Here's how it works:
 

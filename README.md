@@ -1,6 +1,5 @@
 # **DANCE-MAP**
-
-> **Hi, I'm Justin Lee!** This is dance-map, the program I've designed in my 2nd year at Rice University for the dance club BASYK. It matches dancers to dances using a randomized round-robin algorithm based on the ranking preferences of each dancer and the capacity of each dance. This was the first time I designed and implemented a solution to a real-world problem.
+Dance-Map is a program that matches dancers to dances using a round-robin algorithm based on the ranking preferences of each dancer and the capacity of each dance.
 
 ### How to RUN
 
@@ -10,6 +9,7 @@ What you'll need:
 - Python installed on your computer (download: https://www.python.org/downloads/)
 - Python libraries installed (download: type in terminal "python -m pip install pandas" and press enter (don't include the quotation marks))
 
+What you need to do:
 1. Open your Terminal app
 3. Copy and paste in the following line and press enter:
 git clone https://github.com/justin-online/dance-map.git
@@ -23,13 +23,9 @@ This will clone a copy of this program as a folder called "dance-map" into the f
 10. Type in the terminal this command: "py dance_map.py" and press enter (don't include the quotes)
 11. Go to google sheets, create a new sheet, and import the file Dance_List_Map.csv into it. The end.
 
-### Read on if you'd like to know more!
-
 ### Explanation of project
 
-I designed this program because the club that I partially administrated, BASYK, has over 100 signups each performance cycle, and matching dancers to dances each cycle manually (and there are multiple cycles a year!) would take many, many hours to do. Additionally, the process would be prone to error and bias (ex: giving friends first pick). I realized this was a good opportunity to apply my CS skills to a real-world problem that I cared about. So after several discussions with the head director, I clarified the intended solution: a program that maximizes the number of dancers who get to perform and maximizes dancer satisfaction (measured using their ranked preferences of dances). 
-
-After brainstorming and examining several potential designs (such as using random probability distributions or flow graphs), I decided on a round-robin algorithm that uses some randomization.
+I designed this program because BASYK has over 100 signups each performance cycle, and matching dancers to dances each cycle manually (and there are multiple cycles a year!) would take many hours to do. Additionally, the process would be prone to error and bias (ex: giving friends first pick). After several discussions with the head director, I clarified the intended solution: a program that maximizes the number of dancers who get to perform and prioritizes placing dancers in dances that dancers wants the most (based on how they ranked each dance in order of priority). 
 
 ### Here's how it works:
 
@@ -53,4 +49,5 @@ After brainstorming and examining several potential designs (such as using rando
 ### Ways to improve this program:
 
 * Using more object-oriented programming principles to organize the code (ex: encapsulating dancer info into an object, functions that can be called in a main function)
-*  Addressing the potential sources of bugs by handling the currently invalid input values
+* Adding some randomness
+* Addressing the potential sources of bugs by handling the currently invalid input values

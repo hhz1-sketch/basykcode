@@ -4,6 +4,8 @@ import pandas as pd
 from collections import defaultdict
 import random
 import copy
+import sys
+import cmd
 
 # ----------------------------------------------------------
 # STEP 0: HELPER FXNS
@@ -92,6 +94,21 @@ def members_of_dances(a_dance_list, do_print=True):
             + " dancers out of " + str(a_dance_list[i].get_total_spots()) + " total spots\n")
         num_members_list.append(num_members)
     return num_members_list
+
+class Handle_Interactive_Input(cmd.Cmd):
+    intro = '''
+    Hello! Dance-Map is a program that matches dancers to dances using a round-robin
+    algorithm based on the ranking preferences of each dancer and the capacity of each 
+    dance. To quit at any point, type 'quit' and press enter.
+    '''
+    prompt = 'What is the name of the CSV file? '
+
+    def do_quit(self, arg):
+        return True
+    
+Handle_Interactive_Input().cmdloop()
+    
+    
 
 # ----------------------------------------------------------
 # STEP 1: READING AND STORING THE DATA
@@ -326,4 +343,7 @@ Things the tool needs to do (in order)
 - internal error-checking: do two people have the same name? if so error
 - 
 """
+
+if __name__ == "__main__":
+    print("HEY!")
 

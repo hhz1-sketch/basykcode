@@ -33,7 +33,8 @@ class Handle_Interactive_Input(cmd.Cmd):
     level 1: name of 1st dance
     level 2: max number of dancers in this dance
     level 3: name of next dance, or press enter without typing anything if you are done
-    recap (not a level): confirm your input by typing CONFIRM or type quit to exit
+    level 4: confirm your input by typing CONFIRM or type quit to exit
+    
 
     (0 -> 1 -> 2 -> 3 (ready) -> 2 -> 3 (ready) -> 2 -> ...)
 
@@ -67,12 +68,16 @@ class Handle_Interactive_Input(cmd.Cmd):
         except pd.errors.ParserError:
           self.error_msg = "ERROR: The file provided is not in a valid CSV format to be read from properly."
           return
-
-        self.question_level = 1
-        self.prompt = self.all_prompts[self.question_level]
-        self.filename = arg
       except OSError:
         self.error_msg = "ERROR: The file given either does not exist or is not allowed to be read from."
+        return
+      
+      # Transition states
+      self.question_level = 1
+      self.prompt = self.all_prompts[self.question_level]
+
+      # Store file info
+      self.filename = arg
 
     '''
     arg - name of the dance
@@ -81,12 +86,17 @@ class Handle_Interactive_Input(cmd.Cmd):
       # Error checking:
       # 1. Is the provided dance name in the CSV file at all?
       modified_arg = f"Your Ranked Choices [{arg}]"
-      if modified_arg in self.df:
-        self.question_level = 2
-        self.prompt = self.all_prompts[self.question_level]
-        self.dance_name_and_limits.append(arg)
-      else:
+      if modified_arg not in self.df:
         self.error_msg = "ERROR: The name of the dance was not found in the provided file."
+        return
+      
+      # Transition states
+      self.question_level = 2
+      self.prompt = self.all_prompts[self.question_level]
+
+      # Store dance info
+      self.dance_name_and_limits.append(arg)
+    
 
     '''
     arg - specified maximum number of dancers for a given dance
@@ -106,14 +116,17 @@ class Handle_Interactive_Input(cmd.Cmd):
         if int_arg <= 0:
           self.error_msg = "ERROR: The dance maximum is less than or equal to 0."
           return
-        
-        self.question_level = 3
-        self.ready_to_exit_loop = True
-        self.prompt = self.all_prompts[self.question_level]
-        self.dance_name_and_limits.append(int_arg)
-        
+
       except ValueError:
         self.error_msg = "ERROR: You provided a word, not a number."
+        return
+
+      # Transition states
+      self.question_level = 3
+      self.prompt = self.all_prompts[self.question_level]
+
+      # Store dance info
+      self.dance_name_and_limits.append(int_arg)
 
     '''
     arg - name of the dance 
@@ -123,28 +136,44 @@ class Handle_Interactive_Input(cmd.Cmd):
       # 1. Is the provided dance name in the CSV file at all?
       modified_arg = f"Your Ranked Choices [{arg}]"
       # If the dance name is in the pandas object we're chilling
-      if modified_arg in self.df:
-        self.question_level = 2
-        self.prompt = self.all_prompts[self.question_level]
-        self.ready_to_exit_loop = False
-        self.dance_name_and_limits.append(arg)
-      else:
+      if modified_arg not in self.df:
         self.error_msg = "ERROR: The name of the dance was not found in the provided file."
+        return
+      
+      # Transition states
+      self.question_level = 2
+      self.prompt = self.all_prompts[self.question_level]
+
+      # Store dance info
+      self.dance_name_and_limits.append(arg)
+
+    '''
+    level 4: confirm your input by typing CONFIRM or type quit to exit
+    arg - either CONFIRM or any other string (which are invalid inputs) 
+    ('quit' and blank line cases are handled before this)
+    '''
+    def handle_level_4(self, arg):
+      if arg == 'CONFIRM':
+        return True
+      else:
+        self.error_msg = "ERROR: please type either CONFIRM or quit. Other answers are not accepted."
+
 
     def do_quit(self, arg):  
       return True # exit no matter what
 
     # Most inputs from the user will go here
     def default(self, arg):
-      print(f"the message was: {arg}")
       if self.question_level == 0:
-        self.handle_level_0(arg)
+        return self.handle_level_0(arg)
       elif self.question_level == 1:
-        self.handle_level_1(arg)
+        return self.handle_level_1(arg)
       elif self.question_level == 2:
-        self.handle_level_2(arg)
+        return self.handle_level_2(arg)
       elif self.question_level == 3:
-        self.handle_level_3(arg)
+        return self.handle_level_3(arg)
+      elif self.question_level == 4:
+        return self.handle_level_4(arg)
       else:
         self.error_msg = "ERROR: bug that should be impossible just happened"
         return True
@@ -153,11 +182,10 @@ class Handle_Interactive_Input(cmd.Cmd):
     def emptyline(self):
       # do not exit, try to continue 
       # if not possible, for error reasons, show error
-      if self.ready_to_exit_loop:
-        
-        self.successfully_finished_loop = True
-        return True
-    
+      if self.question_level == 3:
+        self.question_level = 4
+        self.prompt = self.generaterecapprompt()
+      
     # Short helper fxn that clears the terminal
     def clearterminal(self):
       if os.name == 'nt': # for windows
@@ -165,10 +193,33 @@ class Handle_Interactive_Input(cmd.Cmd):
       else: # for mac/linux
         os.system('clear')
 
-    # Give the user a recap of their answers
-    # def confirminput(self):
+    # Generate a recap of the user's inputs
+    def generaterecapprompt(self):
+      start_str = "You have currently selected the file \"{}\", and a total of {} dances:\n"
+      additional_str = "{}. {} with a maximum of {} dancers\n"
+      end_str = "\nType CONFIRM and press enter if this looks correct, or type quit and press enter to exit the program. "
+      final_str = ""
 
+      # error checking (should never happen but you never know)
+      if len(self.dance_name_and_limits) < 2: # only 1 dance, and either dance or dance limit not inputted
+        self.error_msg = "ERROR: a dance and dance limit pair has not been inputted yet."
+        return
+      elif (len(self.dance_name_and_limits) % 2) != 0: # a dance without a dance limit has been inputted or vice versa
+        self.error_msg = "ERROR: each dance does not have a corresponding dancer maximum."
+        return
       
+      # Now we know it has to be 2+ items in self.dance_name_and_limits and number of items is even
+      # Time to construct the string
+      num_pairs = int(len(self.dance_name_and_limits) / 2)
+      final_str = start_str.format(self.filename, num_pairs)
+      for pair in range(num_pairs):
+        final_str = final_str + additional_str.format(
+          pair + 1,
+          self.dance_name_and_limits[2 * pair], 
+          self.dance_name_and_limits[(2 * pair) + 1]
+        )
+      final_str += end_str
+      return final_str
     
     def postcmd(self, stop, arg):
       self.clearterminal()

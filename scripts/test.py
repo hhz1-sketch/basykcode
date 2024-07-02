@@ -1,5 +1,6 @@
 import pandas as pd
 import cmd
+import os
 
 class Handle_Interactive_Input(cmd.Cmd):
     intro = '''
@@ -11,13 +12,14 @@ class Handle_Interactive_Input(cmd.Cmd):
     question_level = 0                  # What stage of questioning are we on
     ready_to_exit_loop = False          # Are you ready to exit loop
     all_prompts = [                     # A list of all possible prompts
-      "What is the name of the CSV file? ex: Commitment Form for 2023 KCN/LNY : ",
-      "What is the name of the 1st dance? Be sure it matches the name listed on the Google form : ",
-      "What is the maximum number of dancers this dance can take? : ",
-      """What is the name of the next dance? Be sure it matches the name listed on the Google form.
-      If there are no more dances that need to be added, do not type anything and just press enter. : """
+      "What is the name of the CSV file? ex: Commitment Form for 2023 KCN/LNY: ",
+      "What is the name of the 1st dance? Be sure it matches the name listed on the Google form: ",
+      "What is the maximum number of dancers this dance can take? ",
+      "What is the name of the next dance? Be sure it matches the name listed on the Google form. \
+      If there are no more dances that need to be added, do not type anything and just press enter. "
     ]
     prompt = all_prompts[0]             # Initial prompt, changes based on level
+    error_msg = ""
 
     # Info needed for the algorithm
     df: pd.DataFrame                    # A dataframe object of the CSV file
@@ -31,10 +33,14 @@ class Handle_Interactive_Input(cmd.Cmd):
     level 1: name of 1st dance
     level 2: max number of dancers in this dance
     level 3: name of next dance, or press enter without typing anything if you are done
+    recap (not a level): confirm your input by typing CONFIRM or type quit to exit
 
     (0 -> 1 -> 2 -> 3 (ready) -> 2 -> 3 (ready) -> 2 -> ...)
 
-    prompt -> input typed -> user presses enter -> precmd runs -> cmd based on whether do_cmd exists runs -> postcmd runs -> prompt -> ...
+    prompt -> input entered -> precmd runs -> do_cmd runs -> postcmd runs -> prompt -> ...
+    
+    option 1: postcmd = clear terminal, then add the error msg! 
+
     """
 
     # question: how do you differentiate between a user pressing QUIT
@@ -59,14 +65,14 @@ class Handle_Interactive_Input(cmd.Cmd):
         try:
           self.df = pd.read_csv(arg, index_col=False)
         except pd.errors.ParserError:
-          print("ERROR: The file provided is not in a valid CSV format to be read from properly.")
+          self.error_msg = "ERROR: The file provided is not in a valid CSV format to be read from properly."
           return
 
         self.question_level = 1
         self.prompt = self.all_prompts[self.question_level]
         self.filename = arg
       except OSError:
-        print("ERROR: The file given either does not exist or is not allowed to be read from.")
+        self.error_msg = "ERROR: The file given either does not exist or is not allowed to be read from."
 
     '''
     arg - name of the dance
@@ -80,7 +86,7 @@ class Handle_Interactive_Input(cmd.Cmd):
         self.prompt = self.all_prompts[self.question_level]
         self.dance_name_and_limits.append(arg)
       else:
-        print("ERROR: The name of the dance was not found in the provided file.")
+        self.error_msg = "ERROR: The name of the dance was not found in the provided file."
 
     '''
     arg - specified maximum number of dancers for a given dance
@@ -94,11 +100,11 @@ class Handle_Interactive_Input(cmd.Cmd):
       try:
         # First, error check 1) for floats 2) for 0 or negative numbers 3) for non-numbers entirely
         if "." in arg:
-          print("ERROR: No decimals, please. (how does that make sense)")
+          self.error_msg = "ERROR: No decimals, please. (how does that make sense)"
           return
         int_arg = int(arg) 
         if int_arg <= 0:
-          print("ERROR: The dance maximum is less than or equal to 0.")
+          self.error_msg = "ERROR: The dance maximum is less than or equal to 0."
           return
         
         self.question_level = 3
@@ -107,7 +113,7 @@ class Handle_Interactive_Input(cmd.Cmd):
         self.dance_name_and_limits.append(int_arg)
         
       except ValueError:
-        print("ERROR: You provided a word, not a number.")
+        self.error_msg = "ERROR: You provided a word, not a number."
 
     '''
     arg - name of the dance 
@@ -123,7 +129,7 @@ class Handle_Interactive_Input(cmd.Cmd):
         self.ready_to_exit_loop = False
         self.dance_name_and_limits.append(arg)
       else:
-        print("ERROR: The name of the dance was not found in the provided file.")
+        self.error_msg = "ERROR: The name of the dance was not found in the provided file."
 
     def do_quit(self, arg):  
       return True # exit no matter what
@@ -140,7 +146,7 @@ class Handle_Interactive_Input(cmd.Cmd):
       elif self.question_level == 3:
         self.handle_level_3(arg)
       else:
-        print("ERROR: bug that should be impossible just happened")
+        self.error_msg = "ERROR: bug that should be impossible just happened"
         return True
 
     # Attempts by the user to continue
@@ -148,9 +154,35 @@ class Handle_Interactive_Input(cmd.Cmd):
       # do not exit, try to continue 
       # if not possible, for error reasons, show error
       if self.ready_to_exit_loop:
+        
         self.successfully_finished_loop = True
         return True
+    
+    # Short helper fxn that clears the terminal
+    def clearterminal(self):
+      if os.name == 'nt': # for windows
+        os.system('cls') 
+      else: # for mac/linux
+        os.system('clear')
 
+    # Give the user a recap of their answers
+    # def confirminput(self):
+
+      
+    
+    def postcmd(self, stop, arg):
+      self.clearterminal()
+
+      # If there is a pending error message, print and consume it
+      if self.error_msg != "":
+        print(self.error_msg)
+      self.error_msg = ""
+
+      return stop
+    
+    def preloop(self):
+      self.clearterminal()
+      
     def postloop(self):
       # nice to haves: 
       '''
@@ -159,6 +191,8 @@ class Handle_Interactive_Input(cmd.Cmd):
       else:
         print("You have quit the program early. Thanks for using Dance_Map!")
         '''
+
+      
       
   # TODO: can repeat dances, which shouldn't be allowed
   # TODO: should give a recap at the end

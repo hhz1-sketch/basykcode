@@ -6,6 +6,7 @@ import random
 import copy
 import sys
 import cmd
+import os
 from .interactive_input import Handle_Interactive_Input as input_handler
 
 # ----------------------------------------------------------
@@ -151,7 +152,13 @@ class DanceMap:
     representation
     """
     def preprocess_data(self):
-        print("filename:", self.filename)
+
+        # If the directory where we put these junk csv files doesn't exist, make it
+        generated_dir_exists = os.path.exists(self.generated_dir_name)
+        if not generated_dir_exists:
+            os.makedirs(self.generated_dir_name)
+
+        # Read the csv file provided by the user.
         df = pd.read_csv(self.filename, index_col=False, usecols=self.cols)[self.cols]
         df = df.dropna()
         file_dest = self.generated_dir_name + "/RDT_ranked.csv"

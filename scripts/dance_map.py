@@ -6,6 +6,7 @@ import random
 import copy
 import sys
 import cmd
+import interactive_input
 
 # ----------------------------------------------------------
 # STEP 0: HELPER FXNS
@@ -78,7 +79,6 @@ def index_of_min(lst):
     else:
         return min_value_index
 
-
 """
 Given a list of dances, prints information about each dance's members 
 (members' names, number of members, total spots)
@@ -95,28 +95,13 @@ def members_of_dances(a_dance_list, do_print=True):
         num_members_list.append(num_members)
     return num_members_list
 
-class Handle_Interactive_Input(cmd.Cmd):
-    intro = '''
-    Hello! Dance-Map is a program that matches dancers to dances using a round-robin
-    algorithm based on the ranking preferences of each dancer and the capacity of each 
-    dance. To quit at any point, type 'quit' and press enter.
-    '''
-    prompt = 'What is the name of the CSV file? '
-
-    def do_quit(self, arg):
-        return True
-    
-Handle_Interactive_Input().cmdloop()
-    
-    
-
 # ----------------------------------------------------------
 # STEP 1: READING AND STORING THE DATA
 # ----------------------------------------------------------
 
 # Select only the 6 columns that are needed for analyzing the ranking, plus names for identification
 COLS = [
-    "Full Name",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
+    "NET ID",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
     "How many dances do you want to participate in?",
     "Your Ranked Choices [Move (Maiana)]",
     "Your Ranked Choices [Party O'Clock (Brandon)]",
@@ -347,3 +332,4 @@ Things the tool needs to do (in order)
 if __name__ == "__main__":
     print("HEY!")
 
+interactive_input.Handle_Interactive_Input.cmdloop()

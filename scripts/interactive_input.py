@@ -23,10 +23,10 @@ class Handle_Interactive_Input(cmd.Cmd):
 
     # Info needed for the algorithm
     df: pd.DataFrame                    # A dataframe object of the CSV file
-    successfully_finished_loop = False  # Did the loop successfully exit
+    successfully_finished_loop = False  # Was the user successfully prompted and received all valid answers
     filename = ""                       # Filename of the CSV file
     dance_name_and_limits = []          # Array of alternating strings (name of dance) and ints (max dancers)
-
+    num_pairs: int                      # Number of dances
 
     """
     level 0: name of CSV file
@@ -154,6 +154,7 @@ class Handle_Interactive_Input(cmd.Cmd):
     '''
     def handle_level_4(self, arg):
       if arg == 'CONFIRM':
+        self.successfully_finished_loop = True
         return True
       else:
         self.error_msg = "ERROR: please type either CONFIRM or quit. Other answers are not accepted."
@@ -219,6 +220,7 @@ class Handle_Interactive_Input(cmd.Cmd):
           self.dance_name_and_limits[(2 * pair) + 1]
         )
       final_str += end_str
+      self.num_pairs = num_pairs
       return final_str
     
     def postcmd(self, stop, arg):
@@ -246,11 +248,5 @@ class Handle_Interactive_Input(cmd.Cmd):
       
       
   # TODO: can repeat dances, which shouldn't be allowed
-  # TODO: should give a recap at the end
-      
     
-      
-        
-
-    
-Handle_Interactive_Input().cmdloop()
+# Handle_Interactive_Input().cmdloop()

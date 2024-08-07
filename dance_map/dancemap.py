@@ -63,19 +63,24 @@ class Dancer:
 class DanceMap:
 
     # Create DanceMap instance (which contains an input_handler object)
-    def __init__(self):
+    def __init__(self, generated_dir):
         self.input_handler = input_handler()
+        self.generated_dir_name = generated_dir
+
+        self.filename = ""
         self.cols = [
-            "Full Name",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
+            "NET ID",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
             "How many dances do you want to participate in?"
         ]
+        self.pre_dance_list = []
         self.dances = []
         self.ranked_map = {}
         self.selection_table = []
         self.dance_list = []
         self.before_and_after = {}
         self.dance_map = defaultdict(list)  # hold the final mapping of dancers to dances 
-    
+        
+
     """
     prompt_user_interactively prompts the user using the terminal to
     input information, retrieving the user's input CSV file, desired dances, 
@@ -86,14 +91,15 @@ class DanceMap:
 
     def process_user_input(self):
         name_and_limits = self.input_handler.dance_name_and_limits
-        
+        self.filename = self.input_handler.filename
+        print("process_user_input:", self.filename)
         # This should never happen: invalid input
         if ((len(name_and_limits) % 1) == 1):
             print("ERROR: user input is formatted incorrectly")
             return
         
         # Build the col and dance lists
-        col_str = "Your Ranked Choices[{dance_name}]"
+        col_str = "Your Ranked Choices [{dance_name}]"
         for idx in range(int(len(name_and_limits) / 2)):
             dance_name = name_and_limits[2 * idx]
             dance_limit = name_and_limits[2 * idx + 1]
@@ -110,7 +116,7 @@ class DanceMap:
     assumes length of list is greater than 0
     assumes at least 1 value in list is > 0
     """
-    def index_of_min(lst):
+    def index_of_min(self, lst):
         if len(lst) == 0:
             return "broke"
         min_value = float('inf')
@@ -129,7 +135,7 @@ class DanceMap:
     (members' names, number of members, total spots)
     Returns list containing number of members in each dance 
     """
-    def members_of_dances(a_dance_list, do_print=True):
+    def members_of_dances(self, a_dance_list, do_print=True):
         num_members_list = []
         for i in range(len(a_dance_list)):
             num_members = len(a_dance_list[i].get_members())
@@ -145,13 +151,15 @@ class DanceMap:
     representation
     """
     def preprocess_data(self):
-        df = pd.read_csv("Commitment Form for RDT Dancers (Responses, 2023) - Form Responses 1.csv", index_col=False, usecols=COLS)[COLS]
+        print("filename:", self.filename)
+        df = pd.read_csv(self.filename, index_col=False, usecols=self.cols)[self.cols]
         df = df.dropna()
-        df.to_csv("RDT_ranked.csv", index=False, encoding='utf-8')
+        file_dest = self.generated_dir_name + "/RDT_ranked.csv"
+        df.to_csv(file_dest, index=False, encoding='utf-8')
 
         # read data from CSV file into reader object
         # then, dump reader data into data structure (dictionary)
-        with open("RDT_ranked.csv", newline='', encoding="utf-8") as csv_file: 
+        with open(file_dest, newline='', encoding="utf-8") as csv_file: 
             reader = csv.reader(csv_file, delimiter=',') 
 
             # remove header
@@ -172,20 +180,18 @@ class DanceMap:
         # aka giving a dance a non-zero value in the ranking, it means almost nothing if they rank it
 
         # task #1: determine number of people committing to each dance
-
-        pre_dance_list = [] # create list of Dance objects
         total_num_dancers = len(self.ranked_map.keys()) # assuming all names are unique, otherwise there would be fewer keys than dancers
         for dance in self.dances:
-            pre_dance_list.append(Dance(dance[0], total_num_dancers))
+            self.pre_dance_list.append(Dance(dance[0], total_num_dancers))
 
         # go through ranked_map to see who has committed to what dances
         for dancer, ranked_list in self.ranked_map.items():
             for i in range(1, len(ranked_list)):
                 if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
-                    pre_dance_list[i - 1].fill_a_spot(dancer)
+                    self.pre_dance_list[i - 1].fill_a_spot(dancer)
 
         # contains number of members in each dance before and after the algorithm
-        self.before_and_after["before"] = self.members_of_dances(pre_dance_list, False)
+        self.before_and_after["before"] = self.members_of_dances(self.pre_dance_list, False)
 
         # task #2: create groups based on number of committed dances (treat 4+ dances as 1 group) 
         # data structure is a list of lists: selection_table
@@ -252,7 +258,7 @@ class DanceMap:
                                 #print("ranking is all zeros")
                             else:
                                 #print("ranking has non-zeros")
-                                highest_pref_index = self.index_of_min(ranked_map[random_elm][1:])
+                                highest_pref_index = self.index_of_min(self.ranked_map[random_elm][1:])
 
                                 if self.dance_list[highest_pref_index].is_full():
                                     self.ranked_map[random_elm][highest_pref_index + 1] = 0
@@ -277,53 +283,56 @@ class DanceMap:
 
         self.before_and_after["after"] = self.members_of_dances(self.dance_list, True)
 
-        
+    def create_results(self):
+        # ----------------------------------------------------------
+        # STEP 4: SYNTHESIZING RESULTS
+        # ----------------------------------------------------------
+
+        # task 1: important info about how many ppl wanted (and get) to perform
+        print("Number of dancers: " + str(len(self.ranked_map.keys())))
+        print("Number of selected dancers: " + str(len(self.dance_map.keys())))
+        print(self.before_and_after)
+
+        # task 2: make a csv file for post-mapping
+        list_of_dfs = []
+        for dance in self.dance_list:
+            list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
+
+        new_df = pd.concat(list_of_dfs, axis=1)
+        file_dest = "Dance_List_Map.csv"
+        new_df.to_csv(file_dest, index=False, encoding='utf-8')
+
+        # task 3: make a csv file for pre-mapping
+        pre_list_of_dfs = []
+        for dance in self.pre_dance_list:
+            pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
+
+        pre_new_df = pd.concat(pre_list_of_dfs, axis=1)
+        file_dest = self.generated_dir_name + "/Pre_Dance_List_Map.csv"
+        pre_new_df.to_csv(file_dest, index=False, encoding='utf-8')
+
+        # [DONE] TODO: instead of email address, do full name instead 
+        # [DONE] TODO: combine groups 4 - 6 
+        # [DONE] TODO: make random by removing comment in STEP 4 [done]
+        # [DONE] TODO TODO: for some reason all the dancers only have 1 dance, thats it -> was shallow copy bug
+        # [DONE] TODO: create list of ppl who WANTED to get into each dance 
+        # [DONE] TODO: create list of ppl who GOT into each dance
+
+        # TODO: error checking
+        # - check if any names are identical in the form: this will mess up the dictionary mapping
+        # - 
+
     """
     run is the heart of the module. It receives an input CSV, creates some
     residual files, processes the input, and returns an output CSV.
     """
     def run(self):
         self.prompt_user_interactively()
+        self.process_user_input()
         self.preprocess_data()
         self.populate_objects()
         self.process_data()
-
-# # ----------------------------------------------------------
-# # STEP 4: SYNTHESIZING RESULTS
-# # ----------------------------------------------------------
-
-# # task 1: important info about how many ppl wanted (and get) to perform
-# print("Number of dancers: " + str(len(ranked_map.keys())))
-# print("Number of selected dancers: " + str(len(dance_map.keys())))
-# print(before_and_after)
-
-# # task 2: make a csv file for post-mapping
-# list_of_dfs = []
-# for dance in dance_list:
-#     list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
-
-# new_df = pd.concat(list_of_dfs, axis=1)
-# new_df.to_csv("Dance_List_Map.csv", index=False, encoding='utf-8')
-
-# # task 3: make a csv file for pre-mapping
-# pre_list_of_dfs = []
-# for dance in pre_dance_list:
-#     pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
-
-# pre_new_df = pd.concat(pre_list_of_dfs, axis=1)
-# pre_new_df.to_csv("Pre_Dance_List_Map.csv", index=False, encoding='utf-8')
-
-# # [DONE] TODO: instead of email address, do full name instead 
-# # [DONE] TODO: combine groups 4 - 6 
-# # [DONE] TODO: make random by removing comment in STEP 4 [done]
-# # [DONE] TODO TODO: for some reason all the dancers only have 1 dance, thats it -> was shallow copy bug
-# # [DONE] TODO: create list of ppl who WANTED to get into each dance 
-# # [DONE] TODO: create list of ppl who GOT into each dance
-
-# # TODO: error checking
-# # - check if any names are identical in the form: this will mess up the dictionary mapping
-# # - 
-
+        self.create_results()
 
 # # Goal #1: Make a command line tool version for this
 # """

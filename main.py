@@ -1,6 +1,8 @@
 from dance_map import dancemap
 
-new_dancemap = dancemap.DanceMap()
+# CONSTANTS
+generated_dir = "generated_files"
 
-new_dancemap.prompt_user_interactively()
-new_dancemap.process_user_input()
+new_dancemap = dancemap.DanceMap(generated_dir)
+
+new_dancemap.run()

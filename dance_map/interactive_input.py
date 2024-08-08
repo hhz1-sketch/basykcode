@@ -2,6 +2,11 @@ import pandas as pd
 import cmd
 import os
 
+
+"""
+class Handle_Interactive_Input interacts with the user through the terminal to
+prompt them about different questions regarding the properties of each dance.
+"""
 class Handle_Interactive_Input(cmd.Cmd):
     intro = '''
     Hello! Dance-Map is a program that matches dancers to dances using a round-robin
@@ -244,8 +249,6 @@ class Handle_Interactive_Input(cmd.Cmd):
       else:
         print("You have quit the program early. Thanks for using Dance_Map!")
         '''
-
-      
       
   # TODO: can repeat dances, which shouldn't be allowed
     

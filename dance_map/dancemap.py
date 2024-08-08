@@ -4,15 +4,12 @@ import pandas as pd
 from collections import defaultdict
 import random
 import copy
-import sys
-import cmd
 import os
 from .interactive_input import Handle_Interactive_Input as input_handler
 
-# ----------------------------------------------------------
-# STEP 0: HELPER FXNS
-# ----------------------------------------------------------
-
+"""
+The Dance class represents a single dance.
+"""
 class Dance:
     def __init__(self, name_, total_spots_):
         # initialized with all empty spots
@@ -44,23 +41,12 @@ class Dance:
     def get_total_spots(self):
         return self.total_spots
 
+
 """
-class Dancer:
-    def __init__(self, name, num_dances, ranking):
-        self.name = name
-        self.num_dances = num_dances
-        self.ranking = ranking
-    
-    def get_name(self):
-        return self.name
-
-    def get_num_dances(self):
-        return self.num_dances
-
-    def get_ranking(self):
-        return self.ranking
+A class that handles the methods required to process a user's input, process it,
+and return a CSV output. Processing refers to distributing each dancer into each
+of their desired dances based on their ranked preferences.
 """
-
 class DanceMap:
 
     # Create DanceMap instance (which contains an input_handler object)
@@ -90,6 +76,10 @@ class DanceMap:
     def prompt_user_interactively(self):
         self.input_handler.cmdloop()
 
+    """
+    process_user_input processes the user's input and populates
+    several of DanceMap's fields.
+    """
     def process_user_input(self):
         name_and_limits = self.input_handler.dance_name_and_limits
         self.filename = self.input_handler.filename
@@ -108,11 +98,13 @@ class DanceMap:
             self.cols.append(col_str.format(dance_name=dance_name))
         
         # debug purposes
-        print("dances:", self.dances)
-        print("cols:", self.cols)
+        # print("dances:", self.dances)
+        # print("cols:", self.cols)
         
     # Miscellaneous Functions
     """
+    index_of_min is a helper function.
+
     returns index of the minimum value that is greater than 0
     assumes length of list is greater than 0
     assumes at least 1 value in list is > 0
@@ -132,6 +124,8 @@ class DanceMap:
             return min_value_index
 
     """
+    members_of_dances is a helper function.
+
     Given a list of dances, prints information about each dance's members 
     (members' names, number of members, total spots)
     Returns list containing number of members in each dance 
@@ -149,7 +143,7 @@ class DanceMap:
     
     """
     preprocess_data reads the csv file, trims the data, and creates an internal
-    representation
+    representation (ranked_map).
     """
     def preprocess_data(self):
 
@@ -178,14 +172,10 @@ class DanceMap:
                 self.ranked_map[row[0]] = [int(float(x)) for x in row[1:]]
 
         print(self.ranked_map)
-
+    """
+    populate_objects populates the other data structures.
+    """
     def populate_objects(self):
-        # ----------------------------------------------------------
-        # STEP 2: CONSTRUCTING OTHER DATA STRUCTURES USING THE DATA
-        # ----------------------------------------------------------
-        # OUTDATED for v2: since most people will be ranking choices without actually committing,
-        # aka giving a dance a non-zero value in the ranking, it means almost nothing if they rank it
-
         # task #1: determine number of people committing to each dance
         total_num_dancers = len(self.ranked_map.keys()) # assuming all names are unique, otherwise there would be fewer keys than dancers
         for dance in self.dances:
@@ -233,11 +223,10 @@ class DanceMap:
         for dance in self.dances:
             self.dance_list.append(Dance(dance[0], dance[1]))
 
+    """
+    process_data does the sorting of each dancer into their desired dances.
+    """
     def process_data(self):
-        # ----------------------------------------------------------
-        # STEP 3: RUNNING THE ALGORITHM
-        # ----------------------------------------------------------
-
         dancers_left = True
         while dancers_left:
             for group in self.selection_table:
@@ -290,11 +279,10 @@ class DanceMap:
 
         self.before_and_after["after"] = self.members_of_dances(self.dance_list, True)
 
+    """
+    create_results synthesizes the results of the processing and outputs a csv file.
+    """
     def create_results(self):
-        # ----------------------------------------------------------
-        # STEP 4: SYNTHESIZING RESULTS
-        # ----------------------------------------------------------
-
         # task 1: important info about how many ppl wanted (and get) to perform
         print("Number of dancers: " + str(len(self.ranked_map.keys())))
         print("Number of selected dancers: " + str(len(self.dance_map.keys())))

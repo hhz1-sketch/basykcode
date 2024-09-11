@@ -1,0 +1,9 @@
+test_valid_filename:
+
+    Hello! Dance-Map is a program that matches dancers to dances using a round-robin
+    algorithm based on the ranking preferences of each dancer and the capacity of each 
+    dance. To quit at any point, type 'quit' and press enter. To continue, press enter
+    on an empty line.
+    
+ERROR: You provided a word, not a number.--------------------------------------
+

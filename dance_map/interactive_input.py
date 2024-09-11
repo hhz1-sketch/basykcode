@@ -48,6 +48,8 @@ class Handle_Interactive_Input(cmd.Cmd):
     option 1: postcmd = clear terminal, then add the error msg! 
 
     """
+    def __init__(self, stdin=None, stdout=None):
+      super().__init__(stdin=stdin, stdout=stdout)
 
     # question: how do you differentiate between a user pressing QUIT
     # or a user pressing continue? for example, if a user is at a 
@@ -165,7 +167,7 @@ class Handle_Interactive_Input(cmd.Cmd):
         self.error_msg = "ERROR: please type either CONFIRM or quit. Other answers are not accepted."
 
 
-    def do_quit(self, arg):  
+    def do_quit(self, arg): 
       return True # exit no matter what
 
     # Most inputs from the user will go here
@@ -198,10 +200,10 @@ class Handle_Interactive_Input(cmd.Cmd):
         os.system('cls') 
       else: # for mac/linux
         os.system('clear')
-
+    
     # Generate a recap of the user's inputs
     def generaterecapprompt(self):
-      start_str = "You have currently selected the file \"{}\", and a total of {} dances:\n"
+      start_str = "You have currently selected the file \"{}\", and a total of {} dances:\n\n"
       additional_str = "{}. {} with a maximum of {} dancers\n"
       end_str = "\nType CONFIRM and press enter if this looks correct, or type quit and press enter to exit the program. "
       final_str = ""
@@ -233,7 +235,7 @@ class Handle_Interactive_Input(cmd.Cmd):
 
       # If there is a pending error message, print and consume it
       if self.error_msg != "":
-        print(self.error_msg)
+        self.stdout.write(self.error_msg)
       self.error_msg = ""
 
       return stop
@@ -252,4 +254,5 @@ class Handle_Interactive_Input(cmd.Cmd):
       
   # TODO: can repeat dances, which shouldn't be allowed
     
-# Handle_Interactive_Input().cmdloop()
+if __name__ == "__main__":
+  Handle_Interactive_Input().cmdloop()

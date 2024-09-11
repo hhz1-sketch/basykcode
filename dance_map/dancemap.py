@@ -5,6 +5,7 @@ from collections import defaultdict
 import random
 import copy
 import os
+import sys
 from .interactive_input import Handle_Interactive_Input as input_handler
 
 """
@@ -17,9 +18,17 @@ class Dance:
         self.total_spots = total_spots_
         self.spots_remaining = total_spots_
         self.members = []
+
+        # Applicants
+        self.num_applied = 0
+        self.applicants = []
     
     def is_full(self):
         return self.spots_remaining <= 0
+
+    def add_applicant(self, applicant):
+        self.num_applied += 1
+        self.applicants.append(applicant)
 
     def fill_a_spot(self, elm):
         # if you are trying to fill a spot when dance is full, big no no
@@ -37,6 +46,9 @@ class Dance:
     
     def get_members(self):
         return self.members
+    
+    def get_applicants(self):
+        return self.applicants
     
     def get_total_spots(self):
         return self.total_spots
@@ -59,12 +71,10 @@ class DanceMap:
             "NET ID",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
             "How many dances do you want to participate in?"
         ]
-        self.pre_dance_list = []
         self.dances = []
         self.ranked_map = {}
         self.selection_table = []
         self.dance_list = []
-        self.before_and_after = {}
         self.dance_map = defaultdict(list)  # hold the final mapping of dancers to dances 
         
 
@@ -81,9 +91,13 @@ class DanceMap:
     several of DanceMap's fields.
     """
     def process_user_input(self):
+
+        if self.input_handler.successfully_finished_loop == False:
+            print("User exited the loop prematurely; no output")
+            exit(0)
+
         name_and_limits = self.input_handler.dance_name_and_limits
         self.filename = self.input_handler.filename
-        print("process_user_input:", self.filename)
         # This should never happen: invalid input
         if ((len(name_and_limits) % 1) == 1):
             print("ERROR: user input is formatted incorrectly")
@@ -132,13 +146,28 @@ class DanceMap:
     """
     def members_of_dances(self, a_dance_list, do_print=True):
         num_members_list = []
+        dance_format_str = '''{dance_name} has the following members: {members}
+    applied:    {num_applied} dancers applied
+    selected:   {num_selected} dancers were selected
+    total:      {num_total_spots} total spots'''
         for i in range(len(a_dance_list)):
-            num_members = len(a_dance_list[i].get_members())
+            dance_name = a_dance_list[i].get_name()
+            members = str(a_dance_list[i].get_members())
+            num_applied = len(a_dance_list[i].get_applicants())
+            num_selected = len(a_dance_list[i].get_members())
+            num_total_spots = str(a_dance_list[i].get_total_spots())
+
             if do_print:
-                print(a_dance_list[i].get_name() + " has the following members: " + str(a_dance_list[i].get_members()))
-                print("total: " + str(len(a_dance_list[i].get_members())) 
-                + " dancers out of " + str(a_dance_list[i].get_total_spots()) + " total spots\n")
-            num_members_list.append(num_members)
+                print_str = dance_format_str.format(
+                    dance_name=dance_name,
+                    members=members,
+                    num_applied=num_applied,
+                    num_selected=num_selected,
+                    num_total_spots=num_total_spots
+                )
+                print(print_str)
+                
+            num_members_list.append(num_selected)
         return num_members_list
     
     """
@@ -168,27 +197,25 @@ class DanceMap:
             next(row_iterator)
             for row in reader: 
                 # changes str int to int
-                print(row)
+                # print(row)
                 self.ranked_map[row[0]] = [int(float(x)) for x in row[1:]]
 
-        print(self.ranked_map)
+        # print(self.ranked_map)
     """
     populate_objects populates the other data structures.
     """
     def populate_objects(self):
         # task #1: determine number of people committing to each dance
-        total_num_dancers = len(self.ranked_map.keys()) # assuming all names are unique, otherwise there would be fewer keys than dancers
-        for dance in self.dances:
-            self.pre_dance_list.append(Dance(dance[0], total_num_dancers))
+        # total_num_dancers = len(self.ranked_map.keys()) # assuming all names are unique, otherwise there would be fewer keys than dancers
+        # for dance in self.dances:
+        #     self.pre_dance_list.append(Dance(dance[0], total_num_dancers))
 
-        # go through ranked_map to see who has committed to what dances
-        for dancer, ranked_list in self.ranked_map.items():
-            for i in range(1, len(ranked_list)):
-                if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
-                    self.pre_dance_list[i - 1].fill_a_spot(dancer)
-
+        # # go through ranked_map to see who has committed to what dances
+        # for dancer, ranked_list in self.ranked_map.items():
+        #     for i in range(1, len(ranked_list)):
+        #         if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
+        #             self.pre_dance_list[i - 1].fill_a_spot(dancer)
         # contains number of members in each dance before and after the algorithm
-        self.before_and_after["before"] = self.members_of_dances(self.pre_dance_list, False)
 
         # task #2: create groups based on number of committed dances (treat 4+ dances as 1 group) 
         # data structure is a list of lists: selection_table
@@ -207,8 +234,7 @@ class DanceMap:
             else:
                 self.selection_table[num_committed].append(dancer)
 
-        print(self.selection_table) # all working
-
+        print("selection table: ", self.selection_table) # all working
 
         # task #3: count number of dancers for each group (based on num of committed dances)
         print("__DANCERS BASED ON COMMITMENTS:__")
@@ -222,6 +248,12 @@ class DanceMap:
         # task #4: create a list of Dance objects to call later on
         for dance in self.dances:
             self.dance_list.append(Dance(dance[0], dance[1]))
+
+        # go through ranked_map to see who has committed to what dances
+        for dancer, ranked_list in self.ranked_map.items():
+            for i in range(1, len(ranked_list)):
+                if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
+                    self.dance_list[i - 1].add_applicant(dancer)
 
     """
     process_data does the sorting of each dancer into their desired dances.
@@ -277,7 +309,7 @@ class DanceMap:
             for group in self.selection_table:
                 dancers_left = dancers_left or len(group) != 0
 
-        self.before_and_after["after"] = self.members_of_dances(self.dance_list, True)
+        self.members_of_dances(self.dance_list, True)
 
     """
     create_results synthesizes the results of the processing and outputs a csv file.
@@ -286,7 +318,11 @@ class DanceMap:
         # task 1: important info about how many ppl wanted (and get) to perform
         print("Number of dancers: " + str(len(self.ranked_map.keys())))
         print("Number of selected dancers: " + str(len(self.dance_map.keys())))
-        print(self.before_and_after)
+        # print(self.before_and_after)
+
+        # TODO: make a function that neatly prints out number of applicants
+        # for each dance, and how many got accepted.
+        # self.print_before_and_after()
 
         # task 2: make a csv file for post-mapping
         list_of_dfs = []
@@ -299,8 +335,8 @@ class DanceMap:
 
         # task 3: make a csv file for pre-mapping
         pre_list_of_dfs = []
-        for dance in self.pre_dance_list:
-            pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
+        for dance in self.dance_list:
+            pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_applicants()}))
 
         pre_new_df = pd.concat(pre_list_of_dfs, axis=1)
         file_dest = self.generated_dir_name + "/Pre_Dance_List_Map.csv"
@@ -322,12 +358,22 @@ class DanceMap:
     residual files, processes the input, and returns an output CSV.
     """
     def run(self):
+
         self.prompt_user_interactively()
+
+        # Redirect all output into this file
+        f = open('output.txt', 'w')
+        sys.stdout = f
+        
         self.process_user_input()
         self.preprocess_data()
         self.populate_objects()
         self.process_data()
         self.create_results()
+
+        # Return the output back to the original stdout file.
+        sys.stdout = sys.__stdout__
+        f.close()
 
 # # Goal #1: Make a command line tool version for this
 # """

@@ -47,7 +47,10 @@ I designed this program because BASYK has over 70 signups each performance cycle
 * This program assumes that each person's name is unique when it creates the Python dictionary mapping (potentially problematic)
 
 ### Ways to improve this program:
-
-* Using more object-oriented programming principles to organize the code (ex: encapsulating dancer info into an object, functions that can be called in a main function)
 * Adding some randomness
 * Addressing the potential sources of bugs by handling the currently invalid input values
+
+
+### developer todos:
+* Checking if a dancer commits to a dance, before adding them as an 'applicant' of a dance (if they did commit
+but they ranked the dance 0, error... if they didn't commit but ranked the dance non-zero, error...)

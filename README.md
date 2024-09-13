@@ -3,25 +3,7 @@ Dance-Map is a program that matches dancers to dances using a round-robin algori
 
 ### How to RUN
 
-What you'll need:
-- A code editor, such as VSCode (download: https://code.visualstudio.com/)
-- Git installed on your computer (download: https://git-scm.com/downloads)
-- Python installed on your computer (download: https://www.python.org/downloads/)
-- Python libraries installed (download: type in terminal "python -m pip install pandas" and press enter (don't include the quotation marks))
-
 What you need to do:
-1. Open your Terminal app
-3. Copy and paste in the following line and press enter:
-git clone https://github.com/justin-online/dance-map.git
-This will clone a copy of this program as a folder called "dance-map" into the folder that you currently are in.
-4. Open VS Code and press "open folder". Then, select the folder that was just cloned.
-5. From Google sheets, download the commitment form responses as a .csv file (Comma Separated Values)
-6. Move that commitment form CSV file into the same folder that was cloned ("dance-map")
-7. On line 123, change the name of the target file (pd.read_csv("REPLACE THE FILE NAME HERE"))
-8. On line 101, where it says COLS, this is an array of the names of the columns that will be extracted from the form responses. Replace the names of the "Your Ranked Dances..." to reflect the column names of the file you want to use.
-9. On line 114, change the names of the dances to be right. And the number next to them as well (this is the max capacity of that dance!)
-10. Type in the terminal this command: "py dance_map.py" and press enter (don't include the quotes)
-11. Go to google sheets, create a new sheet, and import the file Dance_List_Map.csv into it. The end.
 
 ### Explanation of project
 
@@ -44,13 +26,19 @@ I designed this program because BASYK has over 70 signups each performance cycle
 ### Important considerations:
 
 * For an input to be valid, each dancer must not rank different dances with the same non-zero value (ex of invalid input: Power - 1, Cheers - 1) (ex of valid input: Power - 1, Cheers - 2, Run BTS - 0, Fire - 0)
-* This program assumes that each person's name is unique when it creates the Python dictionary mapping (potentially problematic)
+* This program relies on unique net ids when it creates the Python dictionary mapping
 
 ### Ways to improve this program:
-* Adding some randomness
+* Adding some randomness (there is randomness already)
 * Addressing the potential sources of bugs by handling the currently invalid input values
 
-
 ### developer todos:
-* Checking if a dancer commits to a dance, before adding them as an 'applicant' of a dance (if they did commit
+* Validation of ranking: Checking if a dancer commits to a dance, before adding them as an 'applicant' of a dance (if they did commit
 but they ranked the dance 0, error... if they didn't commit but ranked the dance non-zero, error...)
+* make new name for dance_list_map
+* make a default directory place for generated files to be placed
+* make it more clear that output.txt is a log for the user to view (maybe call it output.log)
+* generated_dir should not be called generated_dir, that's a bad name bruh idk...
+* complete the testing
+* update the README instructions so that they are not so confusing as of right now
+* stop using this weird clean_copy folder that has a dance_map folder inside of it, that's weird

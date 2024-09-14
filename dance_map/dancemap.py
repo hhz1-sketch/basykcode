@@ -66,6 +66,7 @@ class DanceMap:
     # Create DanceMap instance (which contains an input_handler object)
     def __init__(self, path_for_result_files: str = "."):
         self.input_handler = Handle_Interactive_Input()
+        logger.info("input handler: %s", self.input_handler)
         self.results_parent_path = path_for_result_files # path where the results folder will be created
 
         self.filename = ""
@@ -120,26 +121,41 @@ class DanceMap:
         return True
         
     # Miscellaneous Functions
-    def index_of_min(self, lst):
+    def find_smallest_nonzero_idx(self, lst):
         """
-        index_of_min is a helper function.
+        index_of_min is a helper function that gets the smallest
+        non-zero number in the list. If there are multiple, it will
+        choose the first one.
 
         returns index of the minimum value that is greater than 0
         assumes length of list is greater than 0
         assumes at least 1 value in list is > 0
         """
-        if len(lst) == 0:
-            return "broke"
-        min_value = float('inf')
-        min_value_index = -1
-        for idx in range(len(lst)):
-            if lst[idx] > 0 and lst[idx] < min_value:
-                min_value = lst[idx]
-                min_value_index = idx
-        if min_value_index == -1:
-            return "broke 2"
-        else:
-            return min_value_index
+        
+        # If the list has no items, thats a problem
+        lst_copy = lst.copy()
+        if len(lst_copy) == 0:
+            return -1
+        
+        # Prepare the list to find the minimum
+        num_zeros = 0
+        for item_idx in range(len(lst_copy)):
+            item = lst_copy[item_idx]
+            # If items in the list are not allowed, return with an error
+            if type(item) not in (int, float) or item < 0:
+                return -1
+
+            if item == 0:
+                num_zeros += 1
+                lst_copy[item_idx] = float('inf')
+        
+        # If the list has only 0s, that's a problem
+        if num_zeros == len(lst_copy):
+            return -1
+        
+        # Find the minimum
+        minimum_idx = lst_copy.index(min(lst_copy))
+        return minimum_idx
 
     def get_dance_info_as_str(self, a_dance_list):
         """
@@ -266,41 +282,39 @@ class DanceMap:
             for group in self.selection_table:
                 if len(group) != 0: # if the group isnt empty
                     #print("group isn't empty")
-                    group_copy = copy.copy(group) # to make sure group_copy doesn't copy same list object
+                    group_copy = copy.copy(group) # to make sure group_copy doesn't copy same list object TODO: not sure why we need this
                     # while there are still ppl in the group who haven't chosen
                     while len(group_copy) > 0:
-                        random_elm = random.choice(group_copy)
-
-
-                        #random_elm = group_copy[0] # just temporarily, to test running
-                        #print(str(random_elm) + " " + str(ranked_map[random_elm]))
+                        dancer_netid = random.choice(group_copy)
 
                         # REWIND PT 1 (repeat until dance is chosen)
                         chose_dance = False
                         while not chose_dance:
-                            # ranking = ranked_map[random_elm][1:] # update ranking (just for readability in code, 
+                            num_dances_and_ranking = self.ranked_map[dancer_netid] # update ranking (just for readability in code, 
                             # can replace ranking instances with ranked_map[random_elm] to be safe)
-                            if sum(self.ranked_map[random_elm][1:]) == 0 or self.ranked_map[random_elm][0] == 0: # if their ranking is all 0s, remove them from selection
-                                group_copy.remove(random_elm)
-                                group.remove(random_elm)
+                            if sum(num_dances_and_ranking[1:]) == 0 or num_dances_and_ranking[0] == 0: # if their ranking is all 0s, remove them from selection
+                                group_copy.remove(dancer_netid)
+                                group.remove(dancer_netid)
                                 chose_dance = True
-                                #print("ranking is all zeros")
+                                logger.info("dancer with netid: %s was unable to get all the dances they wanted", dancer_netid)
                             else:
                                 #print("ranking has non-zeros")
-                                highest_pref_index = self.index_of_min(self.ranked_map[random_elm][1:])
+                                highest_pref_index = self.find_smallest_nonzero_idx(num_dances_and_ranking[1:])
+                                if (highest_pref_index == -1):
+                                    logger.error("ranked_map was improperly formatted, ranked_map: %s", self.ranked_map)
 
                                 if self.dance_list[highest_pref_index].is_full():
-                                    self.ranked_map[random_elm][highest_pref_index + 1] = 0
+                                    num_dances_and_ranking[highest_pref_index + 1] = 0
                                     # REWIND BACK TO PT 1
                                     chose_dance = False
                                     #print("------------------FAV SONG FULL!!!!------------------")
                                 else: # dance is not full!
-                                    self.dance_list[highest_pref_index].fill_a_spot(random_elm)
-                                    self.dance_map[random_elm].append(self.dance_list[highest_pref_index].get_name())
-                                    group_copy.remove(random_elm) # remove from current round
+                                    self.dance_list[highest_pref_index].fill_a_spot(dancer_netid)
+                                    self.dance_map[dancer_netid].append(self.dance_list[highest_pref_index].get_name())
+                                    group_copy.remove(dancer_netid) # remove from current round
                                     #print(ranking)
-                                    self.ranked_map[random_elm][0] -= 1
-                                    self.ranked_map[random_elm][highest_pref_index + 1] = 0 # since you got the song
+                                    num_dances_and_ranking[0] -= 1
+                                    num_dances_and_ranking[highest_pref_index + 1] = 0 # since you got the song
                                     chose_dance = True
                                     #print("fav song has space!")
             
@@ -373,8 +387,10 @@ class DanceMap:
     
     def run(self):
         """
-        run is the heart of the module. It receives an input CSV, creates some
-        residual files, processes the input, and returns an output CSV.
+        Runs the program.
+        
+        It receives an input CSV, processes the input, and creates a result folder with 
+        the results.
         """
         logger.info("starting to prompt the user")
         self.prompt_user_interactively()

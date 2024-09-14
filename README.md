@@ -24,9 +24,8 @@ I designed this program because BASYK has over 70 signups each performance cycle
 5. The result of the program is outputted in a csv file called Dance_List_Map, where each column contains a dance's name and its selected members.
 
 ### Important considerations:
-
 * For an input to be valid, each dancer must not rank different dances with the same non-zero value (ex of invalid input: Power - 1, Cheers - 1) (ex of valid input: Power - 1, Cheers - 2, Run BTS - 0, Fire - 0)
-* This program relies on unique net ids when it creates the Python dictionary mapping
+* If a dancer ranked a dance with a non-zero value, then the program treats them as having applied to that dance, regardless of whether they said Yes to commit to that dance earlier in the form.
 
 ### Ways to improve this program:
 * Adding some randomness (there is randomness already)

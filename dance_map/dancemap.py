@@ -64,10 +64,9 @@ class DanceMap:
     """
 
     # Create DanceMap instance (which contains an input_handler object)
-    def __init__(self, path_for_generated_files: str = "generated_files", path_for_output_files: str = "output"):
+    def __init__(self, path_for_result_files: str = "results"):
         self.input_handler = interactive_input.Handle_Interactive_Input()
-        self.generated_files_path = path_for_generated_files
-        self.output_files_path = path_for_output_files
+        self.results_file_path = path_for_result_files
 
         self.filename = ""
         self.cols = [
@@ -78,7 +77,8 @@ class DanceMap:
         self.ranked_map = {}
         self.selection_table = []
         self.dance_list = []
-        self.dance_map = defaultdict(list)  # hold the final mapping of dancers to dances      
+        self.dance_map = defaultdict(list)  # hold the final mapping of dancers to dances 
+        self.output_txt = ""     
 
     def prompt_user_interactively(self):
         """
@@ -115,8 +115,8 @@ class DanceMap:
             self.cols.append(col_str.format(dance_name=dance_name))
         
         # debug purposes
-        # print("dances:", self.dances)
-        # print("cols:", self.cols)
+        logger.debug("dances: %s", self.dances)
+        logger.debug("cols: %s", self.cols)
         return True
         
     # Miscellaneous Functions
@@ -141,19 +141,19 @@ class DanceMap:
         else:
             return min_value_index
 
-    def members_of_dances(self, a_dance_list, do_print=True):
+    def get_dance_info_as_str(self, a_dance_list):
         """
-        members_of_dances is a helper function.
+        get_dance_info_as_str is a helper function.
 
-        Given a list of dances, prints information about each dance's members 
-        (members' names, number of members, total spots)
-        Returns list containing number of members in each dance 
+        Given a list of dances, returns a string with information about each dance's 
+        members.
         """
-        num_members_list = []
         dance_format_str = '''{dance_name} has the following members: {members}
     applied:    {num_applied} dancers applied
     selected:   {num_selected} dancers were selected
-    total:      {num_total_spots} total spots'''
+    total:      {num_total_spots} total spots
+'''
+        dances_str = ""
         for i in range(len(a_dance_list)):
             dance_name = a_dance_list[i].get_name()
             members = str(a_dance_list[i].get_members())
@@ -161,50 +161,42 @@ class DanceMap:
             num_selected = len(a_dance_list[i].get_members())
             num_total_spots = str(a_dance_list[i].get_total_spots())
 
-            if do_print:
-                print_str = dance_format_str.format(
-                    dance_name=dance_name,
-                    members=members,
-                    num_applied=num_applied,
-                    num_selected=num_selected,
-                    num_total_spots=num_total_spots
-                )
-                print(print_str)
+            dances_str += dance_format_str.format(
+                dance_name=dance_name,
+                members=members,
+                num_applied=num_applied,
+                num_selected=num_selected,
+                num_total_spots=num_total_spots
+            )
                 
-            num_members_list.append(num_selected)
-        return num_members_list
+        return dances_str
     
     def preprocess_data(self):
         """
         preprocess_data reads the csv file, trims the data, and creates an internal
         representation (ranked_map).
         """
+        logger.debug("Entering preprocess_data")
 
+        # We don't need this generated file folder, we never really did
         # If the directory where we put these junk csv files doesn't exist, make it
-        generated_dir_exists = os.path.exists(self.generated_files_path)
-        if not generated_dir_exists:
-            os.makedirs(self.generated_files_path)
+        # generated_dir_exists = os.path.exists(self.generated_files_path)
+        # if not generated_dir_exists:
+        #     os.makedirs(self.generated_files_path)
 
         # Read the csv file provided by the user.
+        # NAH we are not making this csv we don't need it
         df = pd.read_csv(self.filename, index_col=False, usecols=self.cols)[self.cols]
         df = df.dropna()
-        file_dest = self.generated_files_path + "/RDT_ranked.csv"
-        df.to_csv(file_dest, index=False, encoding='utf-8')
-
-        # read data from CSV file into reader object
-        # then, dump reader data into data structure (dictionary)
-        with open(file_dest, newline='', encoding="utf-8") as csv_file: 
-            reader = csv.reader(csv_file, delimiter=',') 
-
-            # remove header
-            row_iterator = iter(reader) 
-            next(row_iterator)
-            for row in reader: 
-                # changes str int to int
-                # print(row)
-                self.ranked_map[row[0]] = [int(float(x)) for x in row[1:]]
-
-        print(self.ranked_map)
+        np_df = df.to_numpy() # numpy 2D array of the dataframe
+        
+        # Construct the ranked_map 
+        # maps netID -> array of numbers
+        # where the first number in the array is the number of dances they want to be in
+        # other numbers are the ranking
+        # this is a terrible data structure one day ill revamp it...
+        for row in np_df:
+            self.ranked_map[row[0]] = [int(x) for x in row[1:]]
 
     def populate_objects(self):
         """
@@ -240,16 +232,20 @@ class DanceMap:
             else:
                 self.selection_table[num_committed].append(dancer)
 
-        print("selection table: ", self.selection_table) # all working
+        logger.info("selection table: %s", self.selection_table) # all working
 
         # task #3: count number of dancers for each group (based on num of committed dances)
-        print("__DANCERS BASED ON COMMITMENTS:__")
+        self.append_to_output_file("Dancers based on commitments:")
         for num_committed in range(len(self.selection_table)): # hard coded s
+            num_dancers = str(len(self.selection_table[num_committed]))
             if num_committed >= 4:
-                print(str(len(self.selection_table[num_committed])) + " dancers have committed to " + str(num_committed) + "+ dances.")
+                dance_committed_info = f"{num_dancers} dancers have committed to {num_committed}+ dances."
+                self.append_to_output_file(dance_committed_info)
             else:
-                print(str(len(self.selection_table[num_committed])) + " dancers have committed to " + str(num_committed) + " dances.")
-        print("\n")
+                dance_committed_info = f"{num_dancers} dancers have committed to {num_committed} dances."
+                self.append_to_output_file(dance_committed_info)
+        self.append_to_output_file("")
+
 
         # task #4: create a list of Dance objects to call later on
         for dance in self.dances:
@@ -268,7 +264,6 @@ class DanceMap:
         dancers_left = True
         while dancers_left:
             for group in self.selection_table:
-                #print(group)
                 if len(group) != 0: # if the group isnt empty
                     #print("group isn't empty")
                     group_copy = copy.copy(group) # to make sure group_copy doesn't copy same list object
@@ -315,55 +310,52 @@ class DanceMap:
             for group in self.selection_table:
                 dancers_left = dancers_left or len(group) != 0
 
-        self.members_of_dances(self.dance_list, True)
+        # Output info about how the data processing went
+        dances_info = self.get_dance_info_as_str(self.dance_list)
+        num_applied_dancers = str(len(self.ranked_map.keys()))
+        num_selected_dancers = str(len(self.dance_map.keys()))
+        grand_total_info = f"Number of dancers that applied: {num_applied_dancers}\nNumber of dancers that were selected: {num_selected_dancers}"
+        self.append_to_output_file(dances_info)
+        self.append_to_output_file(grand_total_info)
 
     def create_results(self):
         """
-        create_results synthesizes the results of the processing and outputs a csv file.
+        create_results synthesizes the results of the processing and creates the files
+        that will be put in a folder for results.
         """
-        # task 1: important info about how many ppl wanted (and get) to perform
-        print("Number of dancers: " + str(len(self.ranked_map.keys())))
-        print("Number of selected dancers: " + str(len(self.dance_map.keys())))
-        # print(self.before_and_after)
 
-        # TODO: make a function that neatly prints out number of applicants
-        # for each dance, and how many got accepted.
-        # self.print_before_and_after()
+        # make a results directory to hold the output files
+        output_dir_exists = os.path.exists(self.results_file_path)
+        if not output_dir_exists:
+            os.makedirs(self.results_file_path)
 
-        # task 2: make a csv file for post-mapping
+        # construct the dataframe
         list_of_dfs = []
         for dance in self.dance_list:
             list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
         new_df = pd.concat(list_of_dfs, axis=1)
 
-        # Create the folder to hold the output files and add 
-        output_dir_exists = os.path.exists(self.output_files_path)
-        if not output_dir_exists:
-            os.makedirs(self.output_files_path)
-        file_dest = self.output_files_path + "/output.csv"
-        new_df.to_csv(file_dest, index=False, encoding='utf-8')
+        # create a CSV from the dataframe in the results folder 
+        csv_dest = self.results_file_path + "/result.csv"
+        new_df.to_csv(csv_dest, index=False, encoding='utf-8')
 
-        # task 3: make a csv file for pre-mapping
-        pre_list_of_dfs = []
-        for dance in self.dance_list:
-            pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_applicants()}))
+        # Create the output.txt file in the results folder
+        output_txt_dest = self.results_file_path + "/output.txt"
+        with open(output_txt_dest, "w") as f:
+            f.write(self.output_txt)
 
-        pre_new_df = pd.concat(pre_list_of_dfs, axis=1)
-        file_dest = self.generated_files_path + "/Pre_Dance_List_Map.csv"
+        # Create a README.md 
+        readme_txt_dest = self.results_file_path + "/READMEFIRST.txt"
+        with open("result_readme.txt") as f2:      
+            with open(readme_txt_dest, "w") as f:
+                result_readme_context = f2.read()
+                f.write(result_readme_context)
+        
 
-        pre_new_df.to_csv(file_dest, index=False, encoding='utf-8')
 
-        # [DONE] TODO: instead of email address, do full name instead 
-        # [DONE] TODO: combine groups 4 - 6 
-        # [DONE] TODO: make random by removing comment in STEP 4 [done]
-        # [DONE] TODO TODO: for some reason all the dancers only have 1 dance, thats it -> was shallow copy bug
-        # [DONE] TODO: create list of ppl who WANTED to get into each dance 
-        # [DONE] TODO: create list of ppl who GOT into each dance
-
-        # TODO: error checking
-        # - check if any names are identical in the form: this will mess up the dictionary mapping
-        # - 
-
+    def append_to_output_file(self, message):
+        self.output_txt = self.output_txt + message + '\n'
+    
     def run(self):
         """
         run is the heart of the module. It receives an input CSV, creates some
@@ -371,21 +363,16 @@ class DanceMap:
         """
 
         self.prompt_user_interactively()
-
-        # Redirect all output into this file
-        f = open('output.txt', 'w')
-        sys.stdout = f
         
         input_ok = self.process_user_input()
         if input_ok:
+            logger.info("User input is valid, proceeding to processing input")
             self.preprocess_data()
             self.populate_objects()
             self.process_data()
             self.create_results()
-
-        # Return the output back to the original stdout file.
-        sys.stdout = sys.__stdout__
-        f.close()
+        else:
+            logger.warning("User input is not valid")
 
 # # Goal #1: Make a command line tool version for this
 # """

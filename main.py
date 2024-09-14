@@ -24,5 +24,5 @@ def main():
 
   logger.info("Program has finished.")
 
-if __name__ == "__main__":
-  main()
+# Run the program
+main()

@@ -23,9 +23,9 @@ class TestMain(unittest.TestCase):
     "CONFIRM\n"
   ])
   def test_basic_usecase(self, mock_input, mock_output):
-    dancemap_runner = dancemap.DanceMap("tests/generated_dir")
+    dancemap_runner = dancemap.DanceMap()
     dancemap_runner.run()
-    
+
 
 
     # We want to check every netid in Dance_List_Map.csv (honestly need a better name than that)

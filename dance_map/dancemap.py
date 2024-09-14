@@ -64,13 +64,13 @@ class DanceMap:
     """
 
     # Create DanceMap instance (which contains an input_handler object)
-    def __init__(self, path_for_result_files: str = "results"):
+    def __init__(self, path_for_result_files: str = "."):
         self.input_handler = Handle_Interactive_Input()
-        self.results_file_path = path_for_result_files
+        self.results_parent_path = path_for_result_files # path where the results folder will be created
 
         self.filename = ""
         self.cols = [
-            "NET ID",  # all full names are unique: tested by checking for duplicates. len(list) = len(set) = 62
+            "NET ID",  
             "How many dances do you want to participate in?"
         ]
         self.dances = []
@@ -324,10 +324,25 @@ class DanceMap:
         that will be put in a folder for results.
         """
 
-        # make a results directory to hold the output files
-        output_dir_exists = os.path.exists(self.results_file_path)
-        if not output_dir_exists:
-            os.makedirs(self.results_file_path)
+        # find the directory that was pointed to for creating the file path
+        results_parent_exists = os.path.exists(self.results_parent_path)
+        if not results_parent_exists:
+            logger.error("the output directory does not exist...")
+            logger.error("creating that directory")
+            os.makedirs(self.results_parent_path)
+        
+        # Create the results folder in the path given by the user (results_parent_path)
+        results_path = self.results_parent_path + "/results"
+        results_exists = os.path.exists(results_path)
+        if not results_exists:
+            logger.info("the directory at path %s doesn't exist: creating new results folder and adding files to that folder",
+                        results_path)
+            os.makedirs(results_path)
+        else:
+            logger.warning("the directory at path %s already exists: adding new files to that path",
+                           results_path)
+            logger.warning("adding files to this path may overwrite existing files with same name")
+         
 
         # construct the dataframe
         list_of_dfs = []
@@ -336,16 +351,16 @@ class DanceMap:
         new_df = pd.concat(list_of_dfs, axis=1)
 
         # create a CSV from the dataframe in the results folder 
-        csv_dest = self.results_file_path + "/result.csv"
+        csv_dest = results_path + "/result.csv"
         new_df.to_csv(csv_dest, index=False, encoding='utf-8')
 
         # Create the output.txt file in the results folder
-        output_txt_dest = self.results_file_path + "/output.txt"
+        output_txt_dest = results_path + "/output.txt"
         with open(output_txt_dest, "w") as f:
             f.write(self.output_txt)
 
         # Create a README.md 
-        readme_txt_dest = self.results_file_path + "/READMEFIRST.txt"
+        readme_txt_dest = results_path + "/READMEFIRST.txt"
         with open("result_readme.txt") as f2:      
             with open(readme_txt_dest, "w") as f:
                 result_readme_context = f2.read()
@@ -361,10 +376,12 @@ class DanceMap:
         run is the heart of the module. It receives an input CSV, creates some
         residual files, processes the input, and returns an output CSV.
         """
-
+        logger.info("starting to prompt the user")
         self.prompt_user_interactively()
+        logger.debug("finished prompting user")
         
         input_ok = self.process_user_input()
+
         if input_ok:
             logger.info("User input is valid, proceeding to processing input")
             self.preprocess_data()

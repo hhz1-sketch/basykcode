@@ -33,13 +33,7 @@ I designed this program because BASYK has over 70 signups each performance cycle
 * Addressing the potential sources of bugs by handling the currently invalid input values
 
 ### developer todos:
-* biggest code issue (not feature issue): need to make it easier to write to a file like results.txt or something...
-maybe i should just have a results phase at the end of the interactive_input thing that displays that idk
-* biggest thing:
-    - make a 'results' folder
-    - make it contain 4 things: 1 - result.csv, 2 - output.txt, 3 - developer.log, 4 - README.txt
-    - include text for readme.txt...
-    - maybe it will contain generated files? nah nobody cares about the generated files tho
+* make a venv bro
 * Validation of ranking: Checking if a dancer commits to a dance, before adding them as an 'applicant' of a dance (if they did commit
 but they ranked the dance 0, error... if they didn't commit but ranked the dance non-zero, error...)
 * make new name for dance_list_map

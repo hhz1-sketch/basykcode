@@ -101,6 +101,7 @@ class DanceMap:
             return False
 
         name_and_limits = self.input_handler.dance_name_and_limits
+        logger.info("input_handler returns with the values: %s", name_and_limits)
         self.filename = self.input_handler.filename
         # This should never happen: invalid input
         if ((len(name_and_limits) % 1) == 1):
@@ -187,6 +188,28 @@ class DanceMap:
                 
         return dances_str
     
+    def validate_dancer_inputs(self, ranked_map):
+        """
+        Validates ranked_map in case users ranked more dances than they wanted to be in (this is fine),
+        or if users put a higher number of dances than they ranked (this is probably a user error)
+        """
+        for net_id, num_dances_and_ranking in ranked_map.items():
+            # calculate number of dances they ranked
+            max_num_dances = num_dances_and_ranking[0]
+            ranking_of_dances = num_dances_and_ranking[1:]
+            
+            num_dances_ranked = 0
+            for i in ranking_of_dances:
+                if i != 0:
+                    num_dances_ranked += 1
+            
+            if max_num_dances > num_dances_ranked:
+                logger.warning("dancer (netid: %s) said they wanted to participate in %s dances but ranked %s dances", 
+                               net_id,
+                               max_num_dances,
+                               num_dances_ranked)
+        
+
     def preprocess_data(self):
         """
         preprocess_data reads the csv file, trims the data, and creates an internal
@@ -219,23 +242,6 @@ class DanceMap:
         populate_objects populates the other data structures necessary for running
         the placement algorithm (selection_map, ranked_list)
         """
-        # task #1: determine number of people committing to each dance
-        # total_num_dancers = len(self.ranked_map.keys()) # assuming all names are unique, otherwise there would be fewer keys than dancers
-        # for dance in self.dances:
-        #     self.pre_dance_list.append(Dance(dance[0], total_num_dancers))
-
-        # # go through ranked_map to see who has committed to what dances
-        # for dancer, ranked_list in self.ranked_map.items():
-        #     for i in range(1, len(ranked_list)):
-        #         if ranked_list[i] > 0: # if someone is interested, they ranked it non-zero
-        #             self.pre_dance_list[i - 1].fill_a_spot(dancer)
-        # contains number of members in each dance before and after the algorithm
-
-        # task #2: create groups based on number of committed dances (treat 4+ dances as 1 group) 
-        # data structure is a list of lists: selection_table
-        # UPDATE v2: since members can now rank as many dances as they want while only electing to be in a fewer
-        # number of dances than they ranked, we will change grouping based on the number of dances each member 
-        # elects to be in (value in the form)
 
         # todo: change it to be 4+ as 1 group -> 5+ dances as 1 group [since there are 7 dances now]
         for i in range(5): # hard coded for number of selection groups (5)
@@ -277,12 +283,14 @@ class DanceMap:
         """
         process_data does the sorting of each dancer into their desired dances.
         """
+
+        self.validate_dancer_inputs(self.ranked_map)
         dancers_left = True
         while dancers_left:
             for group in self.selection_table:
                 if len(group) != 0: # if the group isnt empty
                     #print("group isn't empty")
-                    group_copy = copy.copy(group) # to make sure group_copy doesn't copy same list object TODO: not sure why we need this
+                    group_copy = copy.deepcopy(group) # to make sure group_copy doesn't copy same list object we are going around and around so...
                     # while there are still ppl in the group who haven't chosen
                     while len(group_copy) > 0:
                         dancer_netid = random.choice(group_copy)
@@ -296,7 +304,15 @@ class DanceMap:
                                 group_copy.remove(dancer_netid)
                                 group.remove(dancer_netid)
                                 chose_dance = True
-                                logger.info("dancer with netid: %s was unable to get all the dances they wanted", dancer_netid)
+                                if num_dances_and_ranking[0] != 0 and sum(num_dances_and_ranking[1:]) == 0:
+                                    logger.info("dancer with netid: %s was unable to get all the dances they wanted, with ranking: %s and num_dances_wanted: %s", 
+                                                dancer_netid,
+                                                num_dances_and_ranking[1:],
+                                                num_dances_and_ranking[0])
+                                # Possibilities:
+                                # more dances ranked than max dances ex: signed up for 5 dances, ranked 4 dances
+                                # higher max dance than dances ranked ex: signed up for 3 dances, ranked 4 dances
+                                # exactly same number of max dances as dance ranked: signed up for 4 dances, ranked 4 dances
                             else:
                                 #print("ranking has non-zeros")
                                 highest_pref_index = self.find_smallest_nonzero_idx(num_dances_and_ranking[1:])

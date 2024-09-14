@@ -7,30 +7,34 @@ class Handle_Interactive_Input(cmd.Cmd):
   class Handle_Interactive_Input interacts with the user through the terminal to
   prompt them about different questions regarding the properties of each dance.
   """
-    intro = '''
-    Hello! Dance-Map is a program that matches dancers to dances using a round-robin
-    algorithm based on the ranking preferences of each dancer and the capacity of each 
-    dance. To quit at any point, type 'quit' and press enter. To continue, press enter
-    on an empty line.
-    '''
-    question_level = 0                  # What stage of questioning are we on
-    ready_to_exit_loop = False          # Are you ready to exit loop
-    all_prompts = [                     # A list of all possible prompts
-      "What is the name of the CSV file? ex: Commitment Form for 2023 KCN/LNY: ",
-      "What is the name of the 1st dance? Be sure it matches the name listed on the Google form: ",
-      "What is the maximum number of dancers this dance can take? ",
-      "What is the name of the next dance? Be sure it matches the name listed on the Google form. \
-      \nIf there are no more dances that need to be added, do not type anything and just press enter. "
-    ]
-    prompt = all_prompts[0]             # Initial prompt, changes based on level
-    error_msg = ""
+    
+    def __init__(self, stdin=None, stdout=None):
+      intro = '''
+      Hello! Dance-Map is a program that matches dancers to dances using a round-robin
+      algorithm based on the ranking preferences of each dancer and the capacity of each 
+      dance. To quit at any point, type 'quit' and press enter. To continue, press enter
+      on an empty line.
+      '''
+      self.question_level = 0                  # What stage of questioning are we on
+      self.ready_to_exit_loop = False          # Are you ready to exit loop
+      self.all_prompts = [                     # A list of all possible prompts
+        "What is the name of the CSV file? ex: Commitment Form for 2023 KCN/LNY: ",
+        "What is the name of the 1st dance? Be sure it matches the name listed on the Google form: ",
+        "What is the maximum number of dancers this dance can take? ",
+        "What is the name of the next dance? Be sure it matches the name listed on the Google form. \
+        \nIf there are no more dances that need to be added, do not type anything and just press enter. "
+      ]
+      self.prompt = self.all_prompts[0]             # Initial prompt, changes based on level
+      self.error_msg = ""
 
-    # Info needed for the algorithm
-    df: pd.DataFrame                    # A dataframe object of the CSV file
-    successfully_finished_loop = False  # Was the user successfully prompted and received all valid answers
-    filename = ""                       # Filename of the CSV file
-    dance_name_and_limits = []          # Array of alternating strings (name of dance) and ints (max dancers)
-    num_pairs: int                      # Number of dances
+      # Info needed for the algorithm
+      self.df: pd.DataFrame                    # A dataframe object of the CSV file
+      self.successfully_finished_loop = False  # Was the user successfully prompted and received all valid answers
+      self.filename = ""                       # Filename of the CSV file
+      self.dance_name_and_limits = []          # Array of alternating strings (name of dance) and ints (max dancers)
+      self.num_pairs: int                      # Number of dances
+
+      super().__init__(stdin=stdin, stdout=stdout)
 
     """
     level 0: name of CSV file
@@ -47,9 +51,6 @@ class Handle_Interactive_Input(cmd.Cmd):
     option 1: postcmd = clear terminal, then add the error msg! 
 
     """
-
-    def __init__(self, stdin=None, stdout=None):
-      super().__init__(stdin=stdin, stdout=stdout)
 
     # question: how do you differentiate between a user pressing QUIT
     # or a user pressing continue? for example, if a user is at a 

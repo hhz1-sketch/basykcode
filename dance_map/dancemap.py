@@ -6,10 +6,10 @@ import random
 import copy
 import os
 import sys
-from dance_map import interactive_input
-import logging
+from .interactive_input import Handle_Interactive_Input
+import logger
 
-logger = logging.getLogger(__name__)
+logger = logger.getLogger(__name__)
 
 class Dance:
     """
@@ -65,7 +65,7 @@ class DanceMap:
 
     # Create DanceMap instance (which contains an input_handler object)
     def __init__(self, path_for_result_files: str = "results"):
-        self.input_handler = interactive_input.Handle_Interactive_Input()
+        self.input_handler = Handle_Interactive_Input()
         self.results_file_path = path_for_result_files
 
         self.filename = ""

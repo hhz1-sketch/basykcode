@@ -2,7 +2,6 @@ import pandas as pd
 import cmd
 import os
 
-
 class Handle_Interactive_Input(cmd.Cmd):
     """
   class Handle_Interactive_Input interacts with the user through the terminal to

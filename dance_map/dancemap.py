@@ -6,7 +6,10 @@ import random
 import copy
 import os
 import sys
-from .interactive_input import Handle_Interactive_Input as input_handler
+from dance_map import interactive_input
+import logging
+
+logger = logging.getLogger(__name__)
 
 class Dance:
     """
@@ -37,9 +40,9 @@ class Dance:
             self.members.append(elm)
         # this means you are trying to add to a full dance... returns error
         else:
-            print("fill_a_spot error!!!!")
-            print("remaining spots: " + str(self.spots_remaining))
-            print("tried to add " + str(self.members))
+            logger.error("fill_a_spot error!!!!")
+            logger.error("remaining spots: " + str(self.spots_remaining))
+            logger.error("tried to add " + str(self.members))
     
     def get_name(self):
         return self.name
@@ -53,7 +56,6 @@ class Dance:
     def get_total_spots(self):
         return self.total_spots
 
-
 class DanceMap:
     """
     A class that handles the methods required to process a user's input, process it,
@@ -62,9 +64,10 @@ class DanceMap:
     """
 
     # Create DanceMap instance (which contains an input_handler object)
-    def __init__(self, generated_dir):
-        self.input_handler = input_handler()
-        self.generated_dir_name = generated_dir
+    def __init__(self, path_for_generated_files: str = "generated_files", path_for_output_files: str = "output"):
+        self.input_handler = interactive_input.Handle_Interactive_Input()
+        self.generated_files_path = path_for_generated_files
+        self.output_files_path = path_for_output_files
 
         self.filename = ""
         self.cols = [
@@ -93,14 +96,14 @@ class DanceMap:
         """
 
         if self.input_handler.successfully_finished_loop == False:
-            print("User exited the loop prematurely; no output")
+            logger.info("User exited the loop prematurely; no output")
             return False
 
         name_and_limits = self.input_handler.dance_name_and_limits
         self.filename = self.input_handler.filename
         # This should never happen: invalid input
         if ((len(name_and_limits) % 1) == 1):
-            print("ERROR: user input is formatted incorrectly")
+            logger.error("ERROR: user input is formatted incorrectly")
             return False
         
         # Build the col and dance lists
@@ -178,14 +181,14 @@ class DanceMap:
         """
 
         # If the directory where we put these junk csv files doesn't exist, make it
-        generated_dir_exists = os.path.exists(self.generated_dir_name)
+        generated_dir_exists = os.path.exists(self.generated_files_path)
         if not generated_dir_exists:
-            os.makedirs(self.generated_dir_name)
+            os.makedirs(self.generated_files_path)
 
         # Read the csv file provided by the user.
         df = pd.read_csv(self.filename, index_col=False, usecols=self.cols)[self.cols]
         df = df.dropna()
-        file_dest = self.generated_dir_name + "/RDT_ranked.csv"
+        file_dest = self.generated_files_path + "/RDT_ranked.csv"
         df.to_csv(file_dest, index=False, encoding='utf-8')
 
         # read data from CSV file into reader object
@@ -331,9 +334,13 @@ class DanceMap:
         list_of_dfs = []
         for dance in self.dance_list:
             list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_members()}))
-
         new_df = pd.concat(list_of_dfs, axis=1)
-        file_dest = "Dance_List_Map.csv"
+
+        # Create the folder to hold the output files and add 
+        output_dir_exists = os.path.exists(self.output_files_path)
+        if not output_dir_exists:
+            os.makedirs(self.output_files_path)
+        file_dest = self.output_files_path + "/output.csv"
         new_df.to_csv(file_dest, index=False, encoding='utf-8')
 
         # task 3: make a csv file for pre-mapping
@@ -342,7 +349,7 @@ class DanceMap:
             pre_list_of_dfs.append(pd.DataFrame({dance.get_name() : dance.get_applicants()}))
 
         pre_new_df = pd.concat(pre_list_of_dfs, axis=1)
-        file_dest = self.generated_dir_name + "/Pre_Dance_List_Map.csv"
+        file_dest = self.generated_files_path + "/Pre_Dance_List_Map.csv"
 
         pre_new_df.to_csv(file_dest, index=False, encoding='utf-8')
 

@@ -153,4 +153,36 @@ class TestDance_Map(unittest.TestCase):
   # Question: are the file paths always relative to the user running it, not relative to the path
   # of the file itself?
   # answer: yes.
+
+  def test_more_and_less_space_than_dancers(self):
+    with patch(
+      'builtins.input', 
+      side_effect=[
+        "tests/test_inputs/Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv\n", 
+        "Pick It Up (feat. A$AP Rocky) - Famous Dex & Sicko Mode - Travis Scott (Han and Alondra)\n", "10\n", 
+        "The Hydra & Antifragile - Le Sserafim (Nasha and Amanda)\n", "10\n",
+        "Pick Me - Produce 48 (Sora)\n", "10\n",
+        "PRETTY U - Seventeen (Maiana)\n", "10\n", 
+        "2 Baddies - NCT 127 (Alina and Jennifer)\n", "50\n", 
+        "Run BTS - BTS (Myritney and Cindy)\n", "50\n",
+        "Perm - Bruno Mars (Karen)\n", "50\n",
+        "\n",
+        "CONFIRM\n"
+      ]
+    ):
+      logger.info("Starting test_more_and_less_space_than_dancers")
+      dancemap_runner = dancemap.DanceMap(path_for_result_files='tests')
+      logger.info("dancemap_runner: %s", dancemap_runner)
+      dancemap_runner.run()
+
+      # First, get dataframes from both CSVs (input and result)
+      result_df = pd.read_csv("tests/results/result.csv") 
+      original_responses_df = pd.read_csv("tests/test_inputs/Commitment Form for CYPHER Dancers (Responses) - Form Responses 1.csv", 
+                                        index_col="NET ID")
+      
+      self.verify_dancers_in_right_dance(result_df, original_responses_df)
+      
+      self.verify_dancers_in_right_num_dances(result_df, original_responses_df)
+
+      logger.info("test_more_and_less_space_than_dancers is finished!")
     

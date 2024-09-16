@@ -186,3 +186,50 @@ class TestDance_Map(unittest.TestCase):
 
       logger.info("test_more_and_less_space_than_dancers is finished!")
     
+  def test_find_smallest_nonzero_idx_good_arrays(self):
+    dancemapper = dancemap.DanceMap()
+    good_array1 = [0, 3, 2, 1, 0] # 3
+    good_array2 = [0, 0, 0, 1] # 3
+    good_array3 = [3.0, 2, 1, 5, 6] # 2
+    good_array4 = [1, 0] # 0
+
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array1), 3)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array2), 3)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array3), 2)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array4), 0)
+
+  def test_find_smallest_nonzero_idx_good_input(self):
+    dancemapper = dancemap.DanceMap()
+    good_array1 = [0, 3, 2, 1, 0] # 3
+    good_array2 = [0, 0, 0, 1] # 3
+    good_array3 = [3.0, 2, 1, 5, 6] # 2
+    good_array4 = [1, 0] # 0
+
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array1), 3)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array2), 3)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array3), 2)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(good_array4), 0)
+  
+  def test_find_smallest_nonzero_idx_unexpected_input(self):
+    dancemapper = dancemap.DanceMap()
+    eh_array1 = [0, 2, 2, 1, 1] # 3
+    eh_array2 = [1, 1, 1, 1] # 0
+    eh_array3 = [1, 1, 2, 2, 3, 3, 7] # 0
+
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(eh_array1), 3)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(eh_array2), 0)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(eh_array3), 0)
+
+  def test_find_smallest_nonzero_idx_bad_input(self):
+    dancemapper = dancemap.DanceMap()
+    terrible_array1 = ["hi", "e", type("pig"), 3] # all -1s
+    terrible_array2 = []
+    terrible_array3 = [2, -1, 11, ]
+    terrible_array4 = ["hi", 0, 0]
+    terrible_array5 = [0, 0, 0]
+
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(terrible_array1), -1)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(terrible_array2), -1)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(terrible_array3), -1)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(terrible_array4), -1)
+    self.assertEqual(dancemapper.find_smallest_nonzero_idx(terrible_array5), -1)

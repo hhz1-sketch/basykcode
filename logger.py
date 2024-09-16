@@ -6,8 +6,8 @@ import logging
 
 def setup_logging():
   logging.basicConfig(
-    format="%(levelname)s @ %(asctime)s (%(name)s): %(message)s ",
-    datefmt="%m/%d/%Y %I:%M:%S %p",
+    format="%(levelname)-7s @ %(asctime)s (%(name)s:%(lineno)s - %(funcName)s): %(message)s ",
+    datefmt="%I:%M:%S %p",
     filename='dev.log', 
     encoding='utf-8', 
     filemode='w', 

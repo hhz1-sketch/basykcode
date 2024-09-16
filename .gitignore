@@ -1,1 +1,9 @@
+# personal computer specific files
 __pycache__
+venv
+
+# results folders
+results
+
+# log folder
+dev.log
